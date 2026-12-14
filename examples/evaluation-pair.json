@@ -1,0 +1,85 @@
+[
+  {
+    "method": "cs",
+    "design_sha": "67b4274aa9de6860",
+    "data_sha": "263223deeee599e3",
+    "outcome": "y",
+    "log_outcome": false,
+    "comparison": "not_yet_treated",
+    "schema": "policy-did/evaluation@1",
+    "gate_status": "PASS",
+    "reasons": [
+      {
+        "id": "G2e",
+        "severity": "INFO",
+        "title": "시점표에 없는 단위",
+        "detail": "24개 단위를 미처치로 간주: U37, U38, U39, U40, U41, U42, U43, U44…",
+        "say": ""
+      },
+      {
+        "id": "G3",
+        "severity": "PASS",
+        "title": "처치 구조",
+        "detail": "코호트 3개(2015, 2018, 2021), 미처치 24개 단위, 비교군=not_yet_treated, staggered",
+        "say": ""
+      },
+      {
+        "id": "G5b",
+        "severity": "INFO",
+        "title": "사전 기간 원평균 차(rel=-1 기준)",
+        "detail": "e=-4: -0.3115; e=-3: 0.003142; e=-2: -0.07805",
+        "say": ""
+      },
+      {
+        "id": "G7",
+        "severity": "INFO",
+        "title": "기대 효과(anticipation)",
+        "detail": "0기 — 발표~시행 간격",
+        "say": ""
+      }
+    ],
+    "state": "estimated",
+    "causal_claim": "review",
+    "estimate": {
+      "att": 3.75472367724868,
+      "se": 0.159121979036743,
+      "engine": "r:did"
+    }
+  },
+  {
+    "method": "cs",
+    "design_sha": "8eac45fc6a727170",
+    "data_sha": "263223deeee599e3",
+    "outcome": "y",
+    "log_outcome": false,
+    "comparison": "never_treated",
+    "schema": "policy-did/evaluation@1",
+    "gate_status": "FAIL",
+    "reasons": [
+      {
+        "id": "G3",
+        "severity": "FAIL",
+        "title": "비교군",
+        "detail": "미처치 단위가 없는데 comparison=never_treated",
+        "say": "미처치 비교군이 없다 — not_yet_treated 로 바꾸거나 설계를 재고"
+      },
+      {
+        "id": "G5",
+        "severity": "WARN",
+        "title": "사전 추세 기울기 검정",
+        "detail": "비교할 단위가 모자람(코호트·비교군 각 2단위 이상 필요)",
+        "say": "사전 추세 차이를 검정할 수 없었다"
+      },
+      {
+        "id": "G7",
+        "severity": "INFO",
+        "title": "기대 효과(anticipation)",
+        "detail": "0기 — 발표~시행 간격",
+        "say": ""
+      }
+    ],
+    "state": "blocked",
+    "causal_claim": "hold",
+    "estimate": null
+  }
+]

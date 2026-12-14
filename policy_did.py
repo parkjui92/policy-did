@@ -778,6 +778,33 @@ def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
 
 
+def write_evaluation(g, out_dir, est=None):
+    """Current gate and transferable estimates. Never infer causal validity."""
+    status = g["status"]
+    if status not in ("PASS", "WARN", "FAIL"):
+        raise ValueError("unknown gate status")
+    decisions = [i for i in g["items"] if i["severity"] != "PASS" or i["id"] == "G3"]
+    result = {k: g[k] for k in ("method", "design_sha", "data_sha", "outcome", "log_outcome", "comparison")}
+    result.update(schema="policy-did/evaluation@1", gate_status=status, reasons=decisions,
+                  state="blocked" if status == "FAIL" else "design_only",
+                  causal_claim="hold", estimate=None)
+    if status != "FAIL" and est is not None:
+        if (any(g[k] != est.get(k) for k in ("method", "design_sha", "data_sha", "comparison"))
+                or est.get("gate_status") != status):
+            write_evaluation(g, out_dir)
+            raise SystemExit("게이트와 추정 결과 불일치 — estimate 재실행 필요")
+        ov = est.get("overall") or {}
+        att, se = ov.get("att"), ov.get("se")
+        if all(type(v) in (int, float) and math.isfinite(v) for v in (att, se)) and se >= 0:
+            result.update(state="estimated", estimate=dict(att=att, se=se, engine=est["engine"]),
+                          causal_claim="review_with_limits" if status == "WARN" else "review")
+        else:
+            result.update(state="incomplete")
+    target = out_dir / "evaluation.json"
+    target.write_text(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False)+"\n", encoding="utf-8")
+    return result
+
+
 def write_gate(d: Design, design_path: Path, data_path: Path, panel: Panel, items: list[GateItem], out_dir: Path) -> dict:
     window = tuple(d.design.get("event_window") or [-4, 4])
     comparison = str(d.treatment.get("comparison", "not_yet_treated")).lower()
@@ -788,12 +815,14 @@ def write_gate(d: Design, design_path: Path, data_path: Path, panel: Panel, item
         "data": str(data_path), "data_sha": _sha(data_path),
         "checked_at": datetime.now().isoformat(timespec="seconds"),
         "method": d.method, "status": gate_status(items),
+        "outcome": d.outcome_col, "log_outcome": bool(d.data.get("log_outcome")), "comparison": comparison,
         "items": [asdict(i) for i in items],
         "raw_event_means": raw,
         "n_rows": len(panel.rows), "n_units": len({r['unit'] for r in panel.rows}),
     }
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "gate.json").write_text(json.dumps(g, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_evaluation(g, out_dir)
     if raw:
         (out_dir / "pretrend_raw.svg").write_text(svg_event_study(raw, "diff", None, None, title="사전 추세 원평균 차(처치−비교, rel=-1 기준) — 추정치 아님"), encoding="utf-8")
     return g
@@ -1425,6 +1454,8 @@ def _require_gate(d, design_path, data_path, out_dir) -> dict:
     if not gp.exists():
         raise SystemExit("gate.json 이 없음 — 먼저 `check` 를 돌린다. 게이트 없이는 추정하지 않는다.")
     g = json.loads(gp.read_text(encoding="utf-8"))
+    if not {"outcome", "log_outcome", "comparison"} <= g.keys():
+        raise SystemExit("이전 형식 게이트 — check 재실행 필요")
     if g["design_sha"] != _sha(design_path) or g["data_sha"] != _sha(data_path):
         raise SystemExit("설계서나 자료가 게이트 이후 바뀜 — `check` 를 다시 돌린다.")
     if g["status"] == "FAIL":
@@ -1440,7 +1471,9 @@ def cmd_estimate(args):
     d, design_path, data_path, out_dir = _load(args)
     g = _require_gate(d, design_path, data_path, out_dir)
     panel = build_panel(d, data_path)
+    write_evaluation(g, out_dir)
     est = estimate(d, panel, g, out_dir, engine=args.engine)
+    write_evaluation(g, out_dir, est)
     ov = est.get("overall") or {}
     print(f"{est['engine']} {est.get('version', '')}: ATT={_fmt(ov.get('att'))} (SE {_fmt(ov.get('se'))}), 동적 {len(est.get('dynamic') or [])}기")
     print(f"→ {out_dir}/estimate.json")
@@ -1453,8 +1486,7 @@ def cmd_report(args):
     if not ep.exists():
         raise SystemExit("estimate.json 이 없음 — 먼저 `estimate`")
     est = json.loads(ep.read_text(encoding="utf-8"))
-    if est.get("design_sha") != g["design_sha"] or est.get("data_sha") != g["data_sha"]:
-        raise SystemExit("추정 결과가 현재 게이트와 다른 설계서·자료에서 나옴 — estimate 를 다시")
+    write_evaluation(g, out_dir, est)
     text = build_report(d, g, est, out_dir, data_path)
     if not args.quiet:
         print(text)
