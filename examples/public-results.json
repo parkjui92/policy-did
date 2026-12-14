@@ -1,0 +1,382 @@
+[
+  {
+    "method": "cs",
+    "design_sha": "b5e9e785f6a802d0",
+    "data_sha": "3706a58e008b6905",
+    "outcome": "exec_100m_krw",
+    "log_outcome": true,
+    "comparison": "not_yet_treated",
+    "schema": "policy-did/evaluation@1",
+    "gate_status": "WARN",
+    "reasons": [
+      {
+        "id": "G2c",
+        "severity": "INFO",
+        "title": "패널 균형",
+        "detail": "단위별 관측 수가 다름(짧은 단위 1개: 세종특별자치시)",
+        "say": "불균형 패널 — 단위 진입·퇴출이 처치와 무관한지 확인 필요"
+      },
+      {
+        "id": "G2e",
+        "severity": "INFO",
+        "title": "시점표에 없는 단위",
+        "detail": "6개 단위를 미처치로 간주: 광주광역시, 대구광역시, 대전광역시, 부산광역시, 세종특별자치시, 제주특별자치도",
+        "say": ""
+      },
+      {
+        "id": "G2f",
+        "severity": "INFO",
+        "title": "제외 단위(exclude_units)",
+        "detail": "강원특별자치도",
+        "say": "exclude_units 사유로 제외한 단위: 강원특별자치도"
+      },
+      {
+        "id": "G2g",
+        "severity": "WARN",
+        "title": "시계열 단절 각주",
+        "detail": "시계열 단절 2024: R&D 예산 기준 변경 — 약 1.8조원이 R&D→非R&D로 재분류되어 2023↔2024 증감률 단순 비교 주의(KISTEP 2026년도 정부연구개발예산 현황분석)",
+        "say": "자료 출처의 단절 각주: 시계열 단절 2024: R&D 예산 기준 변경 — 약 1.8조원이 R&D→非R&D로 재분류되어 2023↔2024 증감률 단순 비교 주의(KISTEP 2026년도 정부연구개발예산 현황분석)"
+      },
+      {
+        "id": "G3",
+        "severity": "PASS",
+        "title": "처치 구조",
+        "detail": "코호트 3개(2019, 2020, 2022), 미처치 6개 단위, 비교군=not_yet_treated, staggered",
+        "say": ""
+      },
+      {
+        "id": "G4",
+        "severity": "WARN",
+        "title": "클러스터 수",
+        "detail": "16개 (기준 20)",
+        "say": "클러스터 16개로 기준(20)에 못 미침 — 신뢰구간이 과소 추정될 수 있어 유의성 언어를 쓰지 않는다"
+      },
+      {
+        "id": "G4b",
+        "severity": "WARN",
+        "title": "코호트당 단위 수",
+        "detail": "단위 1개뿐인 코호트: {2022: ['인천광역시']}",
+        "say": "단위 1개 코호트(2022)의 효과는 그 단위의 특이 충격과 구분되지 않는다"
+      },
+      {
+        "id": "G4d",
+        "severity": "WARN",
+        "title": "사후 기간(코호트 2022)",
+        "detail": "3기, 가설 horizon 최대 3",
+        "say": "코호트 2022는 처치 후 2기까지만 관측돼 horizon 3까지 말할 수 없다"
+      },
+      {
+        "id": "G5b",
+        "severity": "INFO",
+        "title": "사전 기간 원평균 차(rel=-1 기준)",
+        "detail": "e=-5: -0.06332; e=-4: -0.07799; e=-3: -0.1145; e=-2: -0.07926",
+        "say": ""
+      },
+      {
+        "id": "G6",
+        "severity": "WARN",
+        "title": "SUTVA",
+        "detail": "spillover_risk=medium: 강소특구는 시·군 단위이고 시도 집행액은 그 시도 전체 합이라 특구 밖으로의 파급이 같은 시도 안에 머물면 단위 안에 흡수된다. 시도 간 사업 이동(기관 이전·다부처 사업)은 배제할 수 없다",
+        "say": "파급 가능성(medium): 강소특구는 시·군 단위이고 시도 집행액은 그 시도 전체 합이라 특구 밖으로의 파급이 같은 시도 안에 머물면 단위 안에 흡수된다. 시도 간 사업 이동(기관 이전·다부처 사업)은 배제할 수 없다"
+      },
+      {
+        "id": "G7",
+        "severity": "INFO",
+        "title": "기대 효과(anticipation)",
+        "detail": "0기 — 1차 공모 2018.12~2019.3, 지정 2019.6 — 집행연도 기준이라 당해 연도 효과는 반년치",
+        "say": ""
+      }
+    ],
+    "state": "estimated",
+    "causal_claim": "review_with_limits",
+    "estimate": {
+      "att": 0.0298851441375904,
+      "se": 0.0204062046138158,
+      "engine": "r:did"
+    },
+    "case": "baseline",
+    "checked_panel_rows": 236,
+    "used_rows": 222,
+    "units": 16,
+    "approx_interval": [
+      -0.010111016905488567,
+      0.06988130518066937
+    ]
+  },
+  {
+    "method": "cs",
+    "design_sha": "82c0ae4b017b69d9",
+    "data_sha": "3706a58e008b6905",
+    "outcome": "exec_100m_krw",
+    "log_outcome": true,
+    "comparison": "never_treated",
+    "schema": "policy-did/evaluation@1",
+    "gate_status": "WARN",
+    "reasons": [
+      {
+        "id": "G2c",
+        "severity": "INFO",
+        "title": "패널 균형",
+        "detail": "단위별 관측 수가 다름(짧은 단위 1개: 세종특별자치시)",
+        "say": "불균형 패널 — 단위 진입·퇴출이 처치와 무관한지 확인 필요"
+      },
+      {
+        "id": "G2e",
+        "severity": "INFO",
+        "title": "시점표에 없는 단위",
+        "detail": "6개 단위를 미처치로 간주: 광주광역시, 대구광역시, 대전광역시, 부산광역시, 세종특별자치시, 제주특별자치도",
+        "say": ""
+      },
+      {
+        "id": "G2f",
+        "severity": "INFO",
+        "title": "제외 단위(exclude_units)",
+        "detail": "강원특별자치도",
+        "say": "exclude_units 사유로 제외한 단위: 강원특별자치도"
+      },
+      {
+        "id": "G2g",
+        "severity": "WARN",
+        "title": "시계열 단절 각주",
+        "detail": "시계열 단절 2024: R&D 예산 기준 변경 — 약 1.8조원이 R&D→非R&D로 재분류되어 2023↔2024 증감률 단순 비교 주의(KISTEP 2026년도 정부연구개발예산 현황분석)",
+        "say": "자료 출처의 단절 각주: 시계열 단절 2024: R&D 예산 기준 변경 — 약 1.8조원이 R&D→非R&D로 재분류되어 2023↔2024 증감률 단순 비교 주의(KISTEP 2026년도 정부연구개발예산 현황분석)"
+      },
+      {
+        "id": "G3",
+        "severity": "PASS",
+        "title": "처치 구조",
+        "detail": "코호트 3개(2019, 2020, 2022), 미처치 6개 단위, 비교군=never_treated, staggered",
+        "say": ""
+      },
+      {
+        "id": "G4",
+        "severity": "WARN",
+        "title": "클러스터 수",
+        "detail": "16개 (기준 20)",
+        "say": "클러스터 16개로 기준(20)에 못 미침 — 신뢰구간이 과소 추정될 수 있어 유의성 언어를 쓰지 않는다"
+      },
+      {
+        "id": "G4b",
+        "severity": "WARN",
+        "title": "코호트당 단위 수",
+        "detail": "단위 1개뿐인 코호트: {2022: ['인천광역시']}",
+        "say": "단위 1개 코호트(2022)의 효과는 그 단위의 특이 충격과 구분되지 않는다"
+      },
+      {
+        "id": "G4d",
+        "severity": "WARN",
+        "title": "사후 기간(코호트 2022)",
+        "detail": "3기, 가설 horizon 최대 3",
+        "say": "코호트 2022는 처치 후 2기까지만 관측돼 horizon 3까지 말할 수 없다"
+      },
+      {
+        "id": "G5b",
+        "severity": "INFO",
+        "title": "사전 기간 원평균 차(rel=-1 기준)",
+        "detail": "e=-5: 0.05406; e=-4: 0.01733; e=-3: -0.03643; e=-2: -0.001301",
+        "say": ""
+      },
+      {
+        "id": "G6",
+        "severity": "WARN",
+        "title": "SUTVA",
+        "detail": "spillover_risk=medium: 강소특구는 시·군 단위이고 시도 집행액은 그 시도 전체 합이라 특구 밖으로의 파급이 같은 시도 안에 머물면 단위 안에 흡수된다. 시도 간 사업 이동(기관 이전·다부처 사업)은 배제할 수 없다",
+        "say": "파급 가능성(medium): 강소특구는 시·군 단위이고 시도 집행액은 그 시도 전체 합이라 특구 밖으로의 파급이 같은 시도 안에 머물면 단위 안에 흡수된다. 시도 간 사업 이동(기관 이전·다부처 사업)은 배제할 수 없다"
+      },
+      {
+        "id": "G7",
+        "severity": "INFO",
+        "title": "기대 효과(anticipation)",
+        "detail": "0기 — 1차 공모 2018.12~2019.3, 지정 2019.6 — 집행연도 기준이라 당해 연도 효과는 반년치",
+        "say": ""
+      }
+    ],
+    "state": "estimated",
+    "causal_claim": "review_with_limits",
+    "estimate": {
+      "att": 0.0323834348352169,
+      "se": 0.0179264178788853,
+      "engine": "r:did"
+    },
+    "case": "never_treated",
+    "checked_panel_rows": 236,
+    "used_rows": 222,
+    "units": 16,
+    "approx_interval": [
+      -0.00275234420739829,
+      0.06751921387783208
+    ]
+  },
+  {
+    "method": "cs",
+    "design_sha": "b5e9e785f6a802d0",
+    "data_sha": "d2cf00591694a445",
+    "outcome": "exec_100m_krw",
+    "log_outcome": true,
+    "comparison": "not_yet_treated",
+    "schema": "policy-did/evaluation@1",
+    "gate_status": "WARN",
+    "reasons": [
+      {
+        "id": "G2c",
+        "severity": "INFO",
+        "title": "패널 균형",
+        "detail": "단위별 관측 수가 다름(짧은 단위 1개: 세종특별자치시)",
+        "say": "불균형 패널 — 단위 진입·퇴출이 처치와 무관한지 확인 필요"
+      },
+      {
+        "id": "G2e",
+        "severity": "INFO",
+        "title": "시점표에 없는 단위",
+        "detail": "6개 단위를 미처치로 간주: 광주광역시, 대구광역시, 대전광역시, 부산광역시, 세종특별자치시, 제주특별자치도",
+        "say": ""
+      },
+      {
+        "id": "G2f",
+        "severity": "INFO",
+        "title": "제외 단위(exclude_units)",
+        "detail": "강원특별자치도",
+        "say": "exclude_units 사유로 제외한 단위: 강원특별자치도"
+      },
+      {
+        "id": "G2g",
+        "severity": "WARN",
+        "title": "시계열 단절 각주",
+        "detail": "시계열 단절 2024: R&D 예산 기준 변경 — 약 1.8조원이 R&D→非R&D로 재분류되어 2023↔2024 증감률 단순 비교 주의(KISTEP 2026년도 정부연구개발예산 현황분석)",
+        "say": "자료 출처의 단절 각주: 시계열 단절 2024: R&D 예산 기준 변경 — 약 1.8조원이 R&D→非R&D로 재분류되어 2023↔2024 증감률 단순 비교 주의(KISTEP 2026년도 정부연구개발예산 현황분석)"
+      },
+      {
+        "id": "G3",
+        "severity": "PASS",
+        "title": "처치 구조",
+        "detail": "코호트 3개(2019, 2020, 2022), 미처치 6개 단위, 비교군=not_yet_treated, staggered",
+        "say": ""
+      },
+      {
+        "id": "G4",
+        "severity": "WARN",
+        "title": "클러스터 수",
+        "detail": "16개 (기준 20)",
+        "say": "클러스터 16개로 기준(20)에 못 미침 — 신뢰구간이 과소 추정될 수 있어 유의성 언어를 쓰지 않는다"
+      },
+      {
+        "id": "G4b",
+        "severity": "WARN",
+        "title": "코호트당 단위 수",
+        "detail": "단위 1개뿐인 코호트: {2022: ['인천광역시']}",
+        "say": "단위 1개 코호트(2022)의 효과는 그 단위의 특이 충격과 구분되지 않는다"
+      },
+      {
+        "id": "G4d",
+        "severity": "WARN",
+        "title": "사후 기간(코호트 2022)",
+        "detail": "2기, 가설 horizon 최대 3",
+        "say": "코호트 2022는 처치 후 1기까지만 관측돼 horizon 3까지 말할 수 없다"
+      },
+      {
+        "id": "G5b",
+        "severity": "INFO",
+        "title": "사전 기간 원평균 차(rel=-1 기준)",
+        "detail": "e=-5: -0.06332; e=-4: -0.07799; e=-3: -0.1145; e=-2: -0.07926",
+        "say": ""
+      },
+      {
+        "id": "G6",
+        "severity": "WARN",
+        "title": "SUTVA",
+        "detail": "spillover_risk=medium: 강소특구는 시·군 단위이고 시도 집행액은 그 시도 전체 합이라 특구 밖으로의 파급이 같은 시도 안에 머물면 단위 안에 흡수된다. 시도 간 사업 이동(기관 이전·다부처 사업)은 배제할 수 없다",
+        "say": "파급 가능성(medium): 강소특구는 시·군 단위이고 시도 집행액은 그 시도 전체 합이라 특구 밖으로의 파급이 같은 시도 안에 머물면 단위 안에 흡수된다. 시도 간 사업 이동(기관 이전·다부처 사업)은 배제할 수 없다"
+      },
+      {
+        "id": "G7",
+        "severity": "INFO",
+        "title": "기대 효과(anticipation)",
+        "detail": "0기 — 1차 공모 2018.12~2019.3, 지정 2019.6 — 집행연도 기준이라 당해 연도 효과는 반년치",
+        "say": ""
+      }
+    ],
+    "state": "estimated",
+    "causal_claim": "review_with_limits",
+    "estimate": {
+      "att": 0.0227110350612634,
+      "se": 0.0202862432735458,
+      "engine": "r:did"
+    },
+    "case": "through_2023",
+    "checked_panel_rows": 236,
+    "used_rows": 206,
+    "units": 16,
+    "approx_interval": [
+      -0.017050001754886364,
+      0.06247207187741317
+    ]
+  },
+  {
+    "method": "cs",
+    "design_sha": "81d6306123cd49aa",
+    "data_sha": "40f1a1b89db53ef3",
+    "outcome": "exec_100m_krw",
+    "log_outcome": true,
+    "comparison": "never_treated",
+    "schema": "policy-did/evaluation@1",
+    "gate_status": "FAIL",
+    "reasons": [
+      {
+        "id": "G2f",
+        "severity": "INFO",
+        "title": "제외 단위(exclude_units)",
+        "detail": "개인정보보호위원회, 경찰청, 고용노동부, 공정거래위원회, 관세청, 기획재정부, 법무부, 법제처, 새만금개발청, 소방청, 여성가족부, 외교부, 우주항공청, 인사혁신처, 조달청, 질병관리청, 통일부, 특허청, 해양경찰청, 행정안전부, 행정중심복합도시건설청",
+        "say": "exclude_units 사유로 제외한 단위: 개인정보보호위원회, 경찰청, 고용노동부, 공정거래위원회, 관세청, 기획재정부, 법무부, 법제처, 새만금개발청, 소방청, 여성가족부, 외교부, 우주항공청, 인사혁신처, 조달청, 질병관리청, 통일부, 특허청, 해양경찰청, 행정안전부, 행정중심복합도시건설청"
+      },
+      {
+        "id": "G2g",
+        "severity": "WARN",
+        "title": "시계열 단절 각주",
+        "detail": "시계열 단절 2024: R&D 예산 기준 변경 — 약 1.8조원이 R&D→非R&D로 재분류되어 2023↔2024 증감률 단순 비교 주의(KISTEP 2026년도 정부연구개발예산 현황분석)",
+        "say": "자료 출처의 단절 각주: 시계열 단절 2024: R&D 예산 기준 변경 — 약 1.8조원이 R&D→非R&D로 재분류되어 2023↔2024 증감률 단순 비교 주의(KISTEP 2026년도 정부연구개발예산 현황분석)"
+      },
+      {
+        "id": "G3",
+        "severity": "FAIL",
+        "title": "비교군",
+        "detail": "미처치 단위가 없는데 comparison=never_treated",
+        "say": "미처치 비교군이 없다 — not_yet_treated 로 바꾸거나 설계를 재고"
+      },
+      {
+        "id": "G4",
+        "severity": "WARN",
+        "title": "클러스터 수",
+        "detail": "19개 (기준 20)",
+        "say": "클러스터 19개로 기준(20)에 못 미침 — 신뢰구간이 과소 추정될 수 있어 유의성 언어를 쓰지 않는다"
+      },
+      {
+        "id": "G5",
+        "severity": "WARN",
+        "title": "사전 추세 기울기 검정",
+        "detail": "비교할 단위가 모자람(코호트·비교군 각 2단위 이상 필요)",
+        "say": "사전 추세 차이를 검정할 수 없었다"
+      },
+      {
+        "id": "G6",
+        "severity": "WARN",
+        "title": "SUTVA",
+        "detail": "spillover_risk=high: 부처 간 사업 이관·다부처 사업 재분류로 집행액이 부처 사이를 이동한다",
+        "say": "파급 위험을 높음으로 등록함 — 추정치는 직접효과와 파급의 합이며 순효과로 해석하지 않는다(부처 간 사업 이관·다부처 사업 재분류로 집행액이 부처 사이를 이동한다)"
+      },
+      {
+        "id": "G7",
+        "severity": "INFO",
+        "title": "기대 효과(anticipation)",
+        "detail": "0기",
+        "say": ""
+      }
+    ],
+    "state": "blocked",
+    "causal_claim": "hold",
+    "estimate": null,
+    "case": "budget_cut",
+    "checked_panel_rows": 311,
+    "used_rows": 228,
+    "units": 19
+  }
+]
