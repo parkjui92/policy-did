@@ -8,6 +8,19 @@ Program evaluations and policy reports routinely claim "the program raised outco
 
 policy-did wires that order into code. **A design file comes first, estimation runs only on designs that pass an identification gate, and the report includes a dedicated "what we cannot say" section.** It is the pre-registration and control-group review of a clinical trial, applied to policy data.
 
+## Check the inference for a registered time window
+
+Effects of +1 and −1 average to zero. Both individual intervals can exclude zero. Neither those intervals nor the overall ATT interval answers the question about their mean.
+
+For a single period, the report uses that period’s uncertainty. For multiple post-treatment periods, the R `did` engine calls [dynamic aggregation](https://bcallaway11.github.io/did/reference/aggte.html) over the exact registered window. The report checks the window and mean before using its joint standard error. With missing periods, insufficient clusters, or no matching standard error (including older saved estimates), it withholds statistical judgment. A directional match alone describes the sign.
+
+```bash
+python3 -m unittest discover -s tests -p test_horizon.py -v
+python3 -m unittest discover -s tests -v
+```
+
+The [focused tests](tests/test_horizon.py) only need Python. The full suite skips live estimation if neither R `did` nor Python `differences` is installed. With R `did` and `jsonlite`, the integration test also checks the joint estimate against the simulated period effects.
+
 ## Start with a complete example
 
 Use Python 3.10 or newer. No API key is required. The gate uses the standard library; estimation requires the R/Python package for the selected method.

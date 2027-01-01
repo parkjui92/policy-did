@@ -4,6 +4,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import policy_did as pd_  # noqa: E402
@@ -108,10 +109,17 @@ class TestGate(unittest.TestCase):
         return d, panel, items
 
     def test_clean_synthetic_passes(self):
-        _, _, items = self._gate()
+        # Exercise the design gate independently of local estimator installations.
+        with patch.object(pd_, "engine_availability", return_value={"r:did": True}):
+            _, _, items = self._gate()
         self.assertNotEqual(pd_.gate_status(items), "FAIL")
         g5 = [i for i in items if i.id == "G5"][0]
         self.assertEqual(g5.severity, "PASS", g5.detail)
+
+    def test_missing_engine_blocks_estimation(self):
+        with patch.object(pd_, "engine_availability", return_value={}):
+            _, _, items = self._gate()
+        self.assertTrue(any(i.id == "G8" and i.severity == "FAIL" for i in items))
 
     def test_trend_break_warns(self):
         pd_.simulate(self.root / "tb", n_units=30, n_never=12, trend_break=True)
@@ -167,7 +175,8 @@ class TestGate(unittest.TestCase):
 
     def test_estimate_refuses_after_design_change(self):
         out = self.root / "out1"
-        self.assertEqual(_run(["check", str(self.design), "--data", str(self.data), "--out", str(out)]), 0)
+        with patch.object(pd_, "engine_availability", return_value={"r:did": True}):
+            self.assertEqual(_run(["check", str(self.design), "--data", str(self.data), "--out", str(out)]), 0)
         self.design.write_text(self.design.read_text(encoding="utf-8") + "\n# 변경\n", encoding="utf-8")
         rc = _run(["estimate", str(self.design), "--data", str(self.data), "--out", str(out)])
         self.assertNotEqual(rc, 0)
@@ -235,6 +244,12 @@ class TestEndToEnd(unittest.TestCase):
             rep = (out / "report.md").read_text(encoding="utf-8")
             self.assertIn("말할 수 없는 것", rep)
             self.assertIn("방향 일치", rep)
+            if est["engine"] == "r:did":
+                mean = next(r for r in est["horizon_means"] if (r["start"], r["end"]) == (0, 3))
+                expected = sum(p["att"] for p in est["dynamic"] if 0 <= p["rel"] <= 3) / 4
+                self.assertAlmostEqual(mean["att"], expected)
+                self.assertGreater(mean["se"], 0)
+                self.assertIn("95% 구간", next(line for line in rep.splitlines() if line.startswith("| H1 ")))
             self.assertTrue((out / "event_study.svg").exists())
 
 

@@ -36,7 +36,7 @@ from dataclasses import dataclass, field, asdict
 from datetime import datetime
 from pathlib import Path
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 METHODS = {
     "cs": "Callaway–Sant'Anna (R did::att_gt / Python differences)",
@@ -919,7 +919,21 @@ res <- att_gt(yname="y", tname="time", idname="unit_id", gname="g", data=d,
 dyn <- aggte(res, type="dynamic", min_e=spec$min_e, max_e=spec$max_e, na.rm=TRUE)
 simple <- aggte(res, type="simple", na.rm=TRUE)
 grp <- aggte(res, type="group", na.rm=TRUE)
+# aggte's dynamic overall SE uses the joint influence function of the selected
+# post-treatment effects. The simple ATT and the individual SEs have other targets.
+horizon_means <- list()
+for (i in seq_len(NROW(spec$horizons))) {
+  lo <- spec$horizons[i,1]
+  hi <- spec$horizons[i,2]
+  keep <- dyn$egt >= lo & dyn$egt <= hi
+  if (sum(keep) != hi-lo+1 || !all(is.finite(dyn$att.egt[keep]))) next
+  agg <- aggte(res, type="dynamic", min_e=lo, max_e=hi, na.rm=TRUE)
+  if (!identical(as.numeric(agg$egt), as.numeric(lo:hi))) next
+  horizon_means[[length(horizon_means)+1]] <- list(
+    start=lo, end=hi, att=agg$overall.att, se=agg$overall.se)
+}
 out <- list(engine="r:did", version=as.character(packageVersion("did")),
+  horizon_means=horizon_means,
   overall=list(att=simple$overall.att, se=simple$overall.se),
   dynamic=data.frame(rel=dyn$egt, att=dyn$att.egt, se=dyn$se.egt),
   group=data.frame(cohort=grp$egt, att=grp$att.egt, se=grp$se.egt),
@@ -1060,6 +1074,8 @@ def estimate(d: Design, panel: Panel, gate: dict, out_dir: Path, engine: str | N
         order = [engine] if engine else ["r:did", "py:differences"]
         for e in order:
             if e == "r:did" and av.get("r:did"):
+                spec["horizons"] = sorted({(lo, hi) for lo, hi in (h.horizon for h in d.hypotheses)
+                                           if max(0, window[0]) <= lo < hi <= window[1]})
                 res = _run_r(R_CS, spec, work)
                 break
             if e == "py:differences" and av.get("py:differences"):
@@ -1102,6 +1118,10 @@ def estimate(d: Design, panel: Panel, gate: dict, out_dir: Path, engine: str | N
 # 6. 보고
 # ---------------------------------------------------------------------------
 
+def _valid_se(s):
+    return s is not None and math.isfinite(s) and s > 0
+
+
 def svg_event_study(points: list[dict], key: str, se_key, zero_line, title="") -> str:
     pts = [p for p in points if p.get(key) is not None]
     W, H, L, R, T, B = 720, 360, 60, 20, 40, 50
@@ -1113,7 +1133,7 @@ def svg_event_study(points: list[dict], key: str, se_key, zero_line, title="") -
         v = p[key]
         s = p.get(se_key) if se_key else None
         ys.append(v)
-        if s:
+        if _valid_se(s):
             ys += [v - 1.96 * s, v + 1.96 * s]
     ys.append(0.0)
     xmin, xmax = min(xs) - 0.5, max(xs) + 0.5
@@ -1143,7 +1163,7 @@ def svg_event_study(points: list[dict], key: str, se_key, zero_line, title="") -
     for p in pts:
         x, v = X(p["rel"]), p[key]
         s = p.get(se_key) if se_key else None
-        if s:
+        if _valid_se(s):
             o.append(f'<line x1="{x:.1f}" y1="{Y(v - 1.96 * s):.1f}" x2="{x:.1f}" y2="{Y(v + 1.96 * s):.1f}" stroke="#1f4e79" stroke-width="1.5"/>')
         if prev:
             o.append(f'<line x1="{prev[0]:.1f}" y1="{prev[1]:.1f}" x2="{x:.1f}" y2="{Y(v):.1f}" stroke="#1f4e79" stroke-opacity="0.4"/>')
@@ -1164,13 +1184,55 @@ def _fmt(v, nd=3):
     return f"{v:.{nd}g}" if abs(v) < 1e4 else f"{v:,.0f}"
 
 
+def _hypothesis_result(h, d, est, few_clusters):
+    lo, hi = h.horizon
+    if d.method in {"rdd", "synthdid"}:
+        overall = est.get("overall") or {}
+        m, se = overall.get("att"), overall.get("se")
+        if m is None or not math.isfinite(m):
+            return "추정치 없음", "판정 보류"
+        obs = f"전체 ATT {_fmt(m)}"
+    else:
+        # No substitution of a different ATT when part of the window is missing.
+        rows = [p for p in est.get("dynamic") or [] if lo <= p["rel"] <= hi]
+        if (not rows or len(rows) != hi - lo + 1 or len({p["rel"] for p in rows}) != len(rows)
+                or any(p.get("att") is None or not math.isfinite(p["att"]) for p in rows)):
+            return f"horizon {h.horizon}", "등록 기간별 추정치 부족 또는 중복 · 판정 보류"
+        m = math.fsum(p["att"] for p in rows) / len(rows)
+        obs = f"horizon {h.horizon}: 평균 {_fmt(m)} ({len(rows)}기)"
+        se = rows[0].get("se") if len(rows) == 1 else None
+        if len(rows) > 1:
+            for summary in est.get("horizon_means") or []:
+                if (summary.get("start") == lo and summary.get("end") == hi
+                        and summary.get("att") is not None
+                        and math.isclose(m, summary["att"], rel_tol=1e-9, abs_tol=1e-12)):
+                    se = summary.get("se")
+                    break
+
+    sign = "positive" if m > 0 else "negative" if m < 0 else "zero"
+    direction = "" if h.direction == "zero" else ("방향 일치" if sign == h.direction else "방향 불일치")
+    if few_clusters or not _valid_se(se):
+        reason = "클러스터 수 부족" if few_clusters else "해당 추정량의 유효한 표준오차 없음"
+        return obs, (direction + " · " if direction else "") + reason + " · 통계적 판정 보류"
+
+    lower, upper = m - 1.96 * se, m + 1.96 * se
+    obs += f" · 95% 구간 [{_fmt(lower)}, {_fmt(upper)}]"
+    includes_zero = lower <= 0 <= upper
+    if h.direction == "zero":
+        verdict = ("구간이 0을 포함 — 등록(영효과)과 모순되지 않음" if includes_zero
+                   else "0과 구분되는 효과 — 등록(영효과)과 어긋남")
+    else:
+        verdict = direction + (" (구간이 0을 포함)" if includes_zero else "")
+    return obs, verdict
+
+
 def build_report(d: Design, gate: dict, est: dict, out_dir: Path, data_path: Path) -> str:
     items = gate["items"]
     warns = [i for i in items if i["severity"] in ("WARN", "FAIL") and i.get("say")]
     infos = [i for i in items if i["severity"] in ("INFO", "PASS") and i.get("say")]
     ov = est.get("overall") or {}
     att, se = ov.get("att"), ov.get("se")
-    ci = (att - 1.96 * se, att + 1.96 * se) if att is not None and se else None
+    ci = (att - 1.96 * se, att + 1.96 * se) if att is not None and _valid_se(se) else None
     unit_label = "log 차이(≈비율 변화)" if d.data.get("log_outcome") else f"'{d.outcome_col}' 단위"
     few_clusters = any(i["id"] == "G4" and i["severity"] != "PASS" for i in items)
     lines = [f"# {d.name} — 추정 결과 보고", "",
@@ -1187,7 +1249,7 @@ def build_report(d: Design, gate: dict, est: dict, out_dir: Path, data_path: Pat
         lines += ["", "| 상대 기간 | ATT | SE | 95% 구간 |", "|---|---|---|---|"]
         for p in sorted(dyn, key=lambda x: x["rel"]):
             a, s = p.get("att"), p.get("se")
-            c = f"[{_fmt(a - 1.96 * s)}, {_fmt(a + 1.96 * s)}]" if a is not None and s else "—"
+            c = f"[{_fmt(a - 1.96 * s)}, {_fmt(a + 1.96 * s)}]" if a is not None and _valid_se(s) else "—"
             lines.append(f"| {p['rel']:+d} | {_fmt(a)} | {_fmt(s)} | {c} |")
         (out_dir / "event_study.svg").write_text(svg_event_study(dyn, "att", "se", 0, title=f"{d.name}: 사건연구 ({est.get('engine')})"), encoding="utf-8")
         lines += ["", "![사건연구](event_study.svg)"]
@@ -1200,30 +1262,7 @@ def build_report(d: Design, gate: dict, est: dict, out_dir: Path, data_path: Pat
     # 2. 가설별 판정
     lines += ["", "## 2. 사전 등록 가설별 판정", "", "| 가설 | 등록 방향 | 관측 | 판정 |", "|---|---|---|---|"]
     for h in d.hypotheses:
-        hz = h.horizon
-        in_h = [p for p in dyn if hz[0] <= p["rel"] <= hz[1] and p.get("att") is not None]
-        if in_h:
-            m = sum(p["att"] for p in in_h) / len(in_h)
-            obs = f"horizon {hz}: 평균 {_fmt(m)} ({len(in_h)}기)"
-        elif att is not None:
-            m = att
-            obs = f"전체 ATT {_fmt(att)}"
-        else:
-            m = None
-            obs = "추정치 없음"
-        if m is None:
-            verdict = "판정 불가"
-        else:
-            sign = "positive" if m > 0 else "negative" if m < 0 else "zero"
-            sig = (ci is not None and (ci[0] > 0 or ci[1] < 0)) if not in_h else all((p["att"] - 1.96 * p["se"] > 0) or (p["att"] + 1.96 * p["se"] < 0) for p in in_h if p.get("se"))
-            if h.direction == "zero":
-                verdict = "구간이 0을 포함 — 등록(영효과)과 모순되지 않음" if not sig else "0과 구분되는 효과 — 등록(영효과)과 어긋남"
-            elif sign == h.direction:
-                verdict = "방향 일치" + ("" if sig else " (구간이 0을 포함)")
-            else:
-                verdict = "방향 불일치" + ("" if sig else " (구간이 0을 포함)")
-            if few_clusters:
-                verdict += " · 클러스터 수 부족으로 유의성 언급 보류"
+        obs, verdict = _hypothesis_result(h, d, est, few_clusters)
         lines.append(f"| {h.id} {h.statement} | {h.direction} | {obs} | {verdict} |")
 
     # 3. 말할 수 있는 것 / 없는 것
